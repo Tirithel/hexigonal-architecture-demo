@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Structured JSON logging via logback + logstash-logback-encoder.
+  Wrapped in an AsyncAppender with neverBlock=true so logging can NEVER block the
+  async dispatcher, the RocksDB blocking pool, or a Pekko request thread: under a log
+  storm events are dropped rather than back-pressuring the producer. MDC fields
+  (correlationId, operation) are emitted as first-class JSON fields automatically.
+-->
+<configuration>
+
+  <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <customFields>{"app":"account-ledger"}</customFields>
+      <timeZone>UTC</timeZone>
+    </encoder>
+  </appender>
+
+  <appender name="ASYNC" class="ch.qos.logback.classic.AsyncAppender">
+    <queueSize>8192</queueSize>
+    <discardingThreshold>0</discardingThreshold> <!-- keep INFO+ until the queue is truly full -->
+    <neverBlock>true</neverBlock>                 <!-- drop rather than block the producer thread -->
+    <includeCallerData>false</includeCallerData>  <!-- caller data is expensive; off by default -->
+    <appender-ref ref="JSON_CONSOLE"/>
+  </appender>
+
+  <!-- Per-package levels: the pure domain shouldn't log; adapters are DEBUG-capable. -->
+  <logger name="com.example.ledger.observability" level="DEBUG"/>
+  <logger name="com.example.ledger.adapter"       level="DEBUG"/>
+  <logger name="org.apache.pekko"                 level="WARN"/>
+  <logger name="org.rocksdb"                      level="WARN"/>
+
+  <root level="INFO">
+    <appender-ref ref="ASYNC"/>
+  </root>
+</configuration>

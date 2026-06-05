@@ -1,0 +1,28 @@
+# sbt / build
+target/
+project/target/
+project/project/
+.bsp/
+build.log
+
+# Scala / metals
+.metals/
+.bloop/
+.scala-build/
+metals.sbt
+
+# RocksDB ephemeral data (temp dirs are used at runtime, but guard against stray local dirs)
+data/
+*.rocksdb/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+
+# logs
+logs/
+*.log
